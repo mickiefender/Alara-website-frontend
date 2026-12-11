@@ -1,51 +1,75 @@
 "use client"
 
-import { KeyRound, ShieldCheck } from "lucide-react"
+import { GraduationCap, KeyRound, Users } from "lucide-react"
 import { ProtectedRoute } from "@/lib/protected-route"
 import { PasswordResetDirectory } from "@/components/password-reset-directory"
 import { Toaster } from "@/components/ui/sonner"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 export default function SchoolAdminPasswordResetPage() {
   return (
     <ProtectedRoute allowedRoles={["school_admin"]}>
       <Toaster position="top-right" />
-      <div className="space-y-6 p-4 md:p-6 lg:p-8">
-        <div className="glass-card overflow-hidden">
-          <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-6 md:p-8">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-4">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
-                  <ShieldCheck className="h-6 w-6" />
-                </div>
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Account security</p>
-                  <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">Password Reset Center</h1>
-                  <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                    Securely reset passwords for students and teachers. Choose an account below and set a new password immediately.
-                  </p>
-                </div>
-              </div>
-              <div className="hidden rounded-xl border border-primary/15 bg-background/70 px-4 py-3 text-right sm:block">
-                <KeyRound className="ml-auto h-5 w-5 text-primary" />
-                <p className="mt-1 text-xs font-medium text-muted-foreground">Minimum length</p>
-                <p className="text-sm font-bold text-foreground">8 characters</p>
-              </div>
+      <div className="mx-auto max-w-7xl space-y-7 px-4 py-6 md:px-6 lg:py-8">
+        <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-sm font-medium text-muted-foreground">Security and access</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground md:text-3xl">Password resets</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+              Reset a student or teacher&apos;s sign-in password. Select the account type below to find the right person.
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-3 rounded-lg border border-border bg-card px-4 py-3">
+            <KeyRound className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            <div>
+              <p className="text-xs text-muted-foreground">Password requirement</p>
+              <p className="text-sm font-medium text-foreground">At least 8 characters</p>
             </div>
           </div>
-        </div>
+        </header>
 
-        <div className="stagger grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="glass-card p-6">
-            <h2 className="mb-2 text-xl font-semibold text-foreground">Student Passwords</h2>
-            <p className="mb-6 text-sm text-muted-foreground">Find a student account and reset its login password.</p>
-            <PasswordResetDirectory role="student" />
-          </div>
-          <div className="glass-card p-6">
-            <h2 className="mb-2 text-xl font-semibold text-foreground">Teacher Passwords</h2>
-            <p className="mb-6 text-sm text-muted-foreground">Find a teacher account and reset its login password.</p>
-            <PasswordResetDirectory role="teacher" />
-          </div>
-        </div>
+        <Tabs defaultValue="students" className="space-y-5">
+          <TabsList className="h-auto w-full justify-start rounded-lg border border-border bg-card p-1 sm:w-fit">
+            <TabsTrigger
+              value="students"
+              className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm"
+            >
+              <GraduationCap className="h-4 w-4" aria-hidden="true" />
+              Students
+            </TabsTrigger>
+            <TabsTrigger
+              value="teachers"
+              className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm"
+            >
+              <Users className="h-4 w-4" aria-hidden="true" />
+              Teachers
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="students">
+            <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+              <header className="border-b border-border px-5 py-4">
+                <h2 className="text-base font-semibold text-foreground">Student accounts</h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">Find a student and reset their sign-in password.</p>
+              </header>
+              <div className="p-3 sm:p-5">
+                <PasswordResetDirectory role="student" />
+              </div>
+            </section>
+          </TabsContent>
+
+          <TabsContent value="teachers">
+            <section className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+              <header className="border-b border-border px-5 py-4">
+                <h2 className="text-base font-semibold text-foreground">Teacher accounts</h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">Find a teacher and reset their sign-in password.</p>
+              </header>
+              <div className="p-3 sm:p-5">
+                <PasswordResetDirectory role="teacher" />
+              </div>
+            </section>
+          </TabsContent>
+        </Tabs>
       </div>
     </ProtectedRoute>
   )

@@ -168,6 +168,17 @@ export function AttendanceAnalytics() {
       .filter((student) => student.attendance_percentage < 75)
       .map((student) => student.student_id),
   ).size
+  const reportedAttendancePercentage = Number(overallReport?.attendance_percentage)
+  const totalAttendanceRecords = Number(overallReport?.total_records)
+  const presentAttendanceRecords = Number(overallReport?.present)
+  const overallAttendancePercentage =
+    overallReport?.attendance_percentage != null && Number.isFinite(reportedAttendancePercentage)
+      ? reportedAttendancePercentage
+      : Number.isFinite(totalAttendanceRecords) &&
+          totalAttendanceRecords > 0 &&
+          Number.isFinite(presentAttendanceRecords)
+        ? (presentAttendanceRecords / totalAttendanceRecords) * 100
+        : 0
 
   const formatDate = (dateStr: string) => {
     try {
@@ -273,69 +284,69 @@ export function AttendanceAnalytics() {
       {overallReport && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200">
-            <CardContent className="pt-6">
+            <CardContent className="py-4">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-green-700">Attendance Rate</p>
-                  <p className="text-3xl font-bold text-green-600 mt-1">
-                    {overallReport.attendance_percentage.toFixed(1)}%
+                  <p className="text-2xl font-bold text-green-600 mt-1">
+                    {overallAttendancePercentage.toFixed(1)}%
                   </p>
                   <div className="flex items-center mt-1">
-                    {overallReport.attendance_percentage >= 75 ? (
+                    {overallAttendancePercentage >= 75 ? (
                       <TrendingUp className="h-4 w-4 text-green-600 mr-1" />
                     ) : (
                       <TrendingDown className="h-4 w-4 text-red-600 mr-1" />
                     )}
                     <span className="text-xs text-green-600">
-                      {overallReport.attendance_percentage >= 75 ? "Good standing" : "Needs attention"}
+                      {overallAttendancePercentage >= 75 ? "Good standing" : "Needs attention"}
                     </span>
                   </div>
                 </div>
-                <div className="h-12 w-12 rounded-full bg-green-200 flex items-center justify-center">
-                  <CheckCircle className="h-6 w-6 text-green-600" />
+                <div className="h-10 w-10 rounded-full bg-green-200 flex items-center justify-center">
+                  <CheckCircle className="h-5 w-5 text-green-600" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
-            <CardContent className="pt-6">
+            <CardContent className="py-4">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-blue-700">Total Records</p>
-                  <p className="text-3xl font-bold text-blue-600 mt-1">{overallReport.total_records}</p>
+                  <p className="text-2xl font-bold text-blue-600 mt-1">{overallReport.total_records}</p>
                   <p className="text-xs text-blue-600 mt-1">
                     Across {overallReport.unique_classes} classes
                   </p>
                 </div>
-                <div className="h-12 w-12 rounded-full bg-blue-200 flex items-center justify-center">
-                  <Clock className="h-6 w-6 text-blue-600" />
+                <div className="h-10 w-10 rounded-full bg-blue-200 flex items-center justify-center">
+                  <Clock className="h-5 w-5 text-blue-600" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
           <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200">
-            <CardContent className="pt-6">
+            <CardContent className="py-4">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-purple-700">Active Students</p>
-                  <p className="text-3xl font-bold text-purple-600 mt-1">{overallReport.unique_students}</p>
+                  <p className="text-2xl font-bold text-purple-600 mt-1">{overallReport.unique_students}</p>
                   <p className="text-xs text-purple-600 mt-1">With attendance records</p>
                 </div>
-                <div className="h-12 w-12 rounded-full bg-purple-200 flex items-center justify-center">
-                  <Users className="h-6 w-6 text-purple-600" />
+                <div className="h-10 w-10 rounded-full bg-purple-200 flex items-center justify-center">
+                  <Users className="h-5 w-5 text-purple-600" />
                 </div>
               </div>
             </CardContent>
           </Card>
 
           <Card className="bg-gradient-to-br from-amber-50 to-amber-100 border-amber-200">
-            <CardContent className="pt-6">
+            <CardContent className="py-4">
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm font-medium text-amber-700">Absence Rate</p>
-                  <p className="text-3xl font-bold text-amber-600 mt-1">
+                  <p className="text-2xl font-bold text-amber-600 mt-1">
                     {overallReport.total_records > 0
                       ? ((overallReport.absent / overallReport.total_records) * 100).toFixed(1)
                       : 0}
@@ -343,8 +354,8 @@ export function AttendanceAnalytics() {
                   </p>
                   <p className="text-xs text-amber-600 mt-1">{overallReport.absent} absent</p>
                 </div>
-                <div className="h-12 w-12 rounded-full bg-amber-200 flex items-center justify-center">
-                  <XCircle className="h-6 w-6 text-amber-600" />
+                <div className="h-10 w-10 rounded-full bg-amber-200 flex items-center justify-center">
+                  <XCircle className="h-5 w-5 text-amber-600" />
                 </div>
               </div>
             </CardContent>
@@ -495,7 +506,7 @@ export function AttendanceAnalytics() {
         <TabsContent value="students" className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-3">
             <Card>
-              <CardContent className="flex items-center justify-between pt-6">
+              <CardContent className="flex items-center justify-between py-4">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Students with records</p>
                   <p className="mt-1 text-2xl font-semibold">{studentCount}</p>
@@ -506,7 +517,7 @@ export function AttendanceAnalytics() {
               </CardContent>
             </Card>
             <Card>
-              <CardContent className="flex items-center justify-between pt-6">
+              <CardContent className="flex items-center justify-between py-4">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Attendance records</p>
                   <p className="mt-1 text-2xl font-semibold">
@@ -519,7 +530,7 @@ export function AttendanceAnalytics() {
               </CardContent>
             </Card>
             <Card>
-              <CardContent className="flex items-center justify-between pt-6">
+              <CardContent className="flex items-center justify-between py-4">
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">Below 75% attendance</p>
                   <p className="mt-1 text-2xl font-semibold">{studentsNeedingAttention}</p>

@@ -13,6 +13,7 @@ import {
   Settings,
   Sparkles,
   AlertCircle,
+  Coins,
   Inbox,
   Trash2,
   XCircle,
@@ -112,13 +113,28 @@ export default function SmsDashboardPage() {
                 Send thoughtful updates, manage reusable templates, and track delivery from one simple workspace.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setActiveTab("compose")}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1a3a52] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#244d69]"
-            >
-              <Send className="h-4 w-4" /> Compose message
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <div
+                className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-2.5"
+                aria-live="polite"
+                aria-label={`Available SMS credits: ${dashboard?.balance ?? (loading ? "loading" : "unavailable")}`}
+              >
+                <Coins className="h-5 w-5 text-primary" aria-hidden="true" />
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">Available SMS credits</p>
+                  <p className="text-lg font-bold leading-tight text-primary">
+                    {dashboard?.balance ?? (loading ? "Loading…" : "—")}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("compose")}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#1a3a52] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#244d69]"
+              >
+                <Send className="h-4 w-4" /> Compose message
+              </button>
+            </div>
           </header>
 
           {(error || notice) && (
@@ -205,14 +221,13 @@ export default function SmsDashboardPage() {
 function Overview({ dashboard, config, onCompose }: { dashboard: SmsDashboard | null; config: SmsConfig; onCompose: () => void }) {
   const ready = config.sender_id_status === "approved" && config.is_enabled
   const cards = [
-    ["Available credits", dashboard?.balance ?? 0, "text-[#1a3a52]"],
     ["Messages sent", dashboard?.sent ?? 0, "text-slate-900"],
     ["Delivered", dashboard?.delivered ?? 0, "text-emerald-600"],
     ["Credits used", dashboard?.credits_used ?? 0, "text-slate-900"],
   ]
   return (
     <div className="space-y-5">
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map(([label, value, color]) => (
           <div key={String(label)} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <p className="text-sm text-muted-foreground">{label}</p>
@@ -428,6 +443,8 @@ function SettingsPanel({ config, onSaved }: { config: SmsConfig; onSaved: (messa
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
   const [confirmEnabled, setConfirmEnabled] = useState<boolean | null>(null)
+  const senderChanged = sender.trim().toUpperCase() !== (config.sender_id || "").trim().toUpperCase()
+  const showApprovalSubmission = config.sender_id_status !== "approved" || senderChanged
   async function save(event: React.FormEvent) { event.preventDefault(); setSaving(true); setError(""); try { const response = await messagingAPI.updateSmsSettings({ sender_id: sender }); setEnabled(Boolean(response.data.is_enabled)); await onSaved("Sender ID submitted for approval.") } catch (err) { setError(getError(err, "Unable to update SMS settings.")) } finally { setSaving(false) } }
   async function toggle(event: React.MouseEvent<HTMLButtonElement>) {
     event.preventDefault()
@@ -454,12 +471,20 @@ function SettingsPanel({ config, onSaved }: { config: SmsConfig; onSaved: (messa
         <label className="mt-6 block text-sm font-semibold text-slate-700">Sender ID<input required minLength={2} maxLength={11} value={sender} onChange={(event) => setSender(event.target.value.toUpperCase())} placeholder="STMARYS" className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-3 font-normal outline-none focus:border-[#1a3a52]" /></label>
         <div className="mt-4 flex items-center justify-between rounded-xl bg-slate-50 p-4 text-sm"><span className="text-slate-500">Current status</span><StatusPill status={config.sender_id_status || "pending"} /></div>
         {config.rejection_reason && <p className="mt-3 text-sm text-red-600">{config.rejection_reason}</p>}
-        <div className="mt-5 flex flex-wrap gap-3">
-          <button disabled={saving} className="rounded-xl bg-[#1a3a52] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Saving…" : "Submit for approval"}</button>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          {showApprovalSubmission ? (
+            <button disabled={saving || !senderChanged && config.sender_id_status === "approved"} className="rounded-xl bg-[#1a3a52] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+              {saving ? "Saving…" : config.sender_id_status === "approved" ? "Submit new Sender ID for approval" : "Submit for approval"}
+            </button>
+          ) : (
+            <p className="text-sm font-medium text-emerald-700" role="status">
+              Sender ID approved. Edit the Sender ID above to submit a change for approval.
+            </p>
+          )}
           {config.sender_id_status === "approved" && <button disabled={saving} type="button" onClick={() => setConfirmEnabled(!enabled)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">{enabled ? "Disable SMS" : "Enable SMS"}</button>}
         </div>
       </form>
-      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6"><Settings className="h-6 w-6 text-[#1a3a52]" /><h3 className="mt-4 font-bold text-slate-900">Before you send</h3><ul className="mt-3 space-y-3 text-sm leading-5 text-slate-500"><li>Use the same Sender ID approved in your Arkesel account.</li><li>Your Super Admin must approve the Sender ID in Alara.</li><li>SMS credits are reserved when a message is queued.</li></ul></div>
+      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6"><Settings className="h-6 w-6 text-[#1a3a52]" /><h3 className="mt-4 font-bold text-slate-900">Before you send</h3><ul className="mt-3 space-y-3 text-sm leading-5 text-slate-500"><li>Use the same Sender ID approved in your Alara account.</li><li>Your Super Admin must approve the Sender ID in Alara.</li><li>SMS credits are reserved when a message is queued.</li></ul></div>
     </section>
     <AlertDialog open={confirmEnabled !== null} onOpenChange={(open) => !open && !saving && setConfirmEnabled(null)}>
       <AlertDialogContent>

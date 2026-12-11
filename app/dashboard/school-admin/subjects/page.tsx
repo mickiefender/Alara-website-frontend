@@ -19,8 +19,20 @@ interface Subject {
   school?: number
 }
 
+function generateSubjectCode(name: string, sequence: number) {
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word[0].toUpperCase())
+    .join("") || "SUB"
+
+  return `${initials}${String(sequence).padStart(3, "0")}`
+}
+
 function SubjectsPageContent() {
   const [subjects, setSubjects] = useState<Subject[]>([])
+  const [subjectCount, setSubjectCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState("")
@@ -52,7 +64,9 @@ function SubjectsPageContent() {
       
       // Fetch subjects
       const response = await academicsAPI.subjects()
-      setSubjects(response.data.results || response.data || [])
+      const subjectList = Array.isArray(response.data) ? response.data : response.data.results || []
+      setSubjects(subjectList)
+      setSubjectCount(Array.isArray(response.data) ? subjectList.length : response.data.count ?? subjectList.length)
       setError(null)
     } catch (err: any) {
       console.log("[v0] Error loading user/subjects:", err?.response?.data || err?.message)
@@ -69,7 +83,9 @@ function SubjectsPageContent() {
       
       // Fetch subjects
       const response = await academicsAPI.subjects()
-      setSubjects(response.data.results || response.data || [])
+      const subjectList = Array.isArray(response.data) ? response.data : response.data.results || []
+      setSubjects(subjectList)
+      setSubjectCount(Array.isArray(response.data) ? subjectList.length : response.data.count ?? subjectList.length)
       setError(null)
     } catch (err: any) {
       console.log("[v0] Error loading subjects:", err?.response?.data || err?.message)
@@ -91,22 +107,17 @@ function SubjectsPageContent() {
         return
       }
       
-      if (!formData.code) {
-        setError("Subject code is required")
-        return
-      }
-
       if (!schoolId) {
         setError("School ID not loaded. Please refresh the page.")
         return
       }
 
+      const code = editingSubject ? formData.code : generateSubjectCode(formData.name, subjectCount + 1)
       const data = {
         name: formData.name,
-        code: formData.code,
+        code,
         description: formData.description,
         credit_hours: parseInt(formData.credit_hours, 10),
-        school: schoolId,
       }
 
       console.log("[v0] Submitting subject data:", data)
@@ -114,7 +125,7 @@ function SubjectsPageContent() {
       if (editingSubject) {
         await academicsAPI.updateSubject(editingSubject.id, data)
       } else {
-        await academicsAPI.createSubject(data)
+        await academicsAPI.createSubject({ ...data, school: schoolId })
       }
       setIsOpen(false)
       setEditingSubject(null)
@@ -188,16 +199,26 @@ function SubjectsPageContent() {
                   autoComplete="off"
                 />
               </div>
-              <div>
-                <Label>Subject Code *</Label>
-                <Input
-                  value={formData.code}
-                  onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                  placeholder="e.g. MATH101"
-                  required
-                  autoComplete="off"
-                />
-              </div>
+              {editingSubject ? (
+                <div>
+                  <Label>Subject Code</Label>
+                  <Input
+                    value={formData.code}
+                    onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+                    placeholder="e.g. MATH101"
+                    required
+                    autoComplete="off"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <Label>Subject Code</Label>
+                  <Input value={generateSubjectCode(formData.name, subjectCount + 1)} readOnly />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Generated from the subject initials and next sequence number.
+                  </p>
+                </div>
+              )}
               <div>
                 <Label>Credit Hours</Label>
                 <Input

@@ -7,8 +7,21 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
-import { academicsAPI } from "@/lib/api"
+import { DataStateEmpty, DataStateError, DataStateLoading } from "@/components/data-state"
+import { useToast } from "@/hooks/use-toast"
+import { useAuthContext } from "@/lib/auth-context"
+import { academicsAPI, getErrorMessage } from "@/lib/api"
 import { Settings, Save, Trash2, Plus, Calculator } from "lucide-react"
 
 interface GradingPolicy {
@@ -49,13 +62,24 @@ const DEFAULT_POLICIES = [
 ]
 
 export function GradingPolicyManagement() {
+  const { user } = useAuthContext()
+  const { toast } = useToast()
+  const canManagePolicies = user?.role === "school_admin" || (user?.permissions ?? []).includes("manage_grading_policy")
   const [policies, setPolicies] = useState<GradingPolicy[]>([])
   const [sessions, setSessions] = useState<AcademicSession[]>([])
-  const [loading, setLoading] = useState(true)
+  const [sessionsLoading, setSessionsLoading] = useState(true)
+  const [policiesLoading, setPoliciesLoading] = useState(false)
+  const [sessionsError, setSessionsError] = useState("")
+  const [policiesError, setPoliciesError] = useState("")
   const [selectedSession, setSelectedSession] = useState<string>("")
   const [showAddDialog, setShowAddDialog] = useState(false)
+  const [showSessionDialog, setShowSessionDialog] = useState(false)
+  const [sessionName, setSessionName] = useState("")
+  const [confirmSaveDefaults, setConfirmSaveDefaults] = useState(false)
+  const [policyPendingDelete, setPolicyPendingDelete] = useState<GradingPolicy | null>(null)
   const [editingPolicy, setEditingPolicy] = useState<GradingPolicy | null>(null)
   const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   
   // Form state
   const [formData, setFormData] = useState({
@@ -76,9 +100,12 @@ export function GradingPolicyManagement() {
   }, [selectedSession])
 
   const fetchSessions = async () => {
+    setSessionsError("")
+    setSessionsLoading(true)
     try {
       const res = await academicsAPI.academicSessions()
       const sessionsData = res.data.results || res.data || []
+      if (!Array.isArray(sessionsData)) throw new Error("The server returned an invalid academic sessions response.")
       setSessions(sessionsData)
       
       // Select current session by default
@@ -89,76 +116,78 @@ export function GradingPolicyManagement() {
         setSelectedSession(sessionsData[0].id.toString())
       }
     } catch (error) {
-      console.error("[v0] Failed to fetch sessions:", error)
+      console.error("Failed to fetch grading-policy sessions:", error)
+      setSessionsError(getErrorMessage(error, "Could not load academic sessions."))
     } finally {
-      setLoading(false)
+      setSessionsLoading(false)
     }
   }
 
   const handleCreateSession = async () => {
-    const sessionName = prompt("Enter academic session name (e.g., 'First Term 2024'):")
-    if (!sessionName) return
-    
+    const name = sessionName.trim()
+    if (!name || !canManagePolicies) return
+
     try {
+      setSaving(true)
       const term = sessions.length + 1
       const currentYear = new Date().getFullYear()
       await academicsAPI.createAcademicSession({
-        name: sessionName,
+        name,
         term: term,
         start_date: `${currentYear}-01-01`,
         end_date: `${currentYear}-04-30`,
         is_current: sessions.length === 0,
         is_active: true,
       })
-      alert("Academic session created! Please refresh the page.")
-      fetchSessions()
-    } catch (error: any) {
-      console.error("[v0] Failed to create session:", error)
-      alert("Failed to create session. Make sure you have the required permissions.")
+      setShowSessionDialog(false)
+      setSessionName("")
+      toast({ title: "Academic session created", description: `${name} is ready for grading policies.` })
+      await fetchSessions()
+    } catch (error) {
+      console.error("Failed to create grading-policy session:", error)
+      toast({ title: "Could not create session", description: getErrorMessage(error, "Please try again."), variant: "destructive" })
+    } finally {
+      setSaving(false)
     }
   }
 
   const fetchPolicies = async (sessionId: string) => {
+    setPoliciesError("")
+    setPoliciesLoading(true)
     try {
-      setLoading(true)
       const res = await academicsAPI.gradingPoliciesBySession(parseInt(sessionId))
-      const rawPolicies = Array.isArray(res.data?.results) 
-        ? res.data.results 
-        : Array.isArray(res.data) 
-          ? res.data 
-          : []
-      if (!Array.isArray(rawPolicies)) {
-        console.error("[GradingPolicy] rawPolicies not array:", typeof rawPolicies, rawPolicies)
-        setPolicies([])
-        setLoading(false)
-        return
-      }
+      const rawPolicies = Array.isArray(res.data?.results)
+        ? res.data.results
+        : Array.isArray(res.data)
+          ? res.data
+          : null
+      if (!rawPolicies) throw new Error("The server returned an invalid grading policies response.")
       const validPolicies = rawPolicies.filter(isValidGradingPolicy)
-      if (rawPolicies.length > 0 && validPolicies.length === 0) {
-        console.warn("[v0] No valid grading policies found. Using empty array.")
+      if (rawPolicies.length > 0 && validPolicies.length !== rawPolicies.length) {
+        throw new Error("The server returned grading policies in an unexpected format.")
       }
       setPolicies(validPolicies)
     } catch (error) {
-      console.error("[v0] Failed to fetch policies:", error)
+      console.error("Failed to fetch grading policies:", error)
+      setPoliciesError(getErrorMessage(error, "Could not load grading policies."))
     } finally {
-      setLoading(false)
+      setPoliciesLoading(false)
     }
   }
 
   const handleSavePolicies = async () => {
+    if (!canManagePolicies) return
     if (!selectedSession) {
-      alert("Please select an academic session")
+      toast({ title: "Select an academic session", description: "Choose a session before saving grading policies.", variant: "destructive" })
       return
     }
 
     try {
       setSaving(true)
-      
-      // Prepare policies data
-      const policiesData = DEFAULT_POLICIES.map(p => ({
-        assessment_type: p.assessment_type,
+      const policiesData = DEFAULT_POLICIES.map((policy) => ({
+        assessment_type: policy.assessment_type,
         name: formData.name,
-        weightage: p.weightage,
+        weightage: policies.find((existing) => existing.assessment_type === policy.assessment_type)?.weightage ?? policy.weightage,
         is_active: true,
       }))
 
@@ -167,19 +196,21 @@ export function GradingPolicyManagement() {
         policies: policiesData,
       })
 
-      alert("Grading policies saved successfully!")
+      setConfirmSaveDefaults(false)
+      toast({ title: "Default policies saved", description: "Grading weightages have been updated." })
       await fetchPolicies(selectedSession)
-    } catch (error: any) {
-      console.error("[v0] Failed to save policies:", error)
-      alert(error?.response?.data?.error || "Failed to save policies")
+    } catch (error) {
+      console.error("Failed to save grading policies:", error)
+      toast({ title: "Could not save policies", description: getErrorMessage(error, "Please try again."), variant: "destructive" })
     } finally {
       setSaving(false)
     }
   }
 
   const handleAddPolicy = async () => {
+    if (!canManagePolicies) return
     if (!selectedSession) {
-      alert("Please select an academic session")
+      toast({ title: "Select an academic session", description: "Choose a session before adding a policy.", variant: "destructive" })
       return
     }
 
@@ -193,7 +224,7 @@ export function GradingPolicyManagement() {
         is_active: formData.is_active,
       })
 
-      alert("Policy added successfully!")
+      toast({ title: "Policy added", description: `${formData.name} is now part of this session's grading policy.` })
       setShowAddDialog(false)
       setFormData({
         assessment_type: "exam",
@@ -202,15 +233,16 @@ export function GradingPolicyManagement() {
         is_active: true,
       })
       await fetchPolicies(selectedSession)
-    } catch (error: any) {
-      console.error("[v0] Failed to add policy:", error)
-      alert(error?.response?.data?.error || "Failed to add policy")
+    } catch (error) {
+      console.error("Failed to add grading policy:", error)
+      toast({ title: "Could not add policy", description: getErrorMessage(error, "Please try again."), variant: "destructive" })
     } finally {
       setSaving(false)
     }
   }
 
   const handleUpdatePolicy = async () => {
+    if (!canManagePolicies) return
     if (!editingPolicy) return
 
     try {
@@ -222,27 +254,30 @@ export function GradingPolicyManagement() {
         is_active: editingPolicy.is_active,
       })
 
-      alert("Policy updated successfully!")
+      toast({ title: "Policy updated", description: `${editingPolicy.name} has been updated.` })
       setEditingPolicy(null)
       await fetchPolicies(selectedSession)
-    } catch (error: any) {
-      console.error("[v0] Failed to update policy:", error)
-      alert(error?.response?.data?.error || "Failed to update policy")
+    } catch (error) {
+      console.error("Failed to update grading policy:", error)
+      toast({ title: "Could not update policy", description: getErrorMessage(error, "Please try again."), variant: "destructive" })
     } finally {
       setSaving(false)
     }
   }
 
-  const handleDeletePolicy = async (policyId: number) => {
-    if (!confirm("Are you sure you want to delete this policy?")) return
-
+  const handleDeletePolicy = async () => {
+    if (!canManagePolicies || !policyPendingDelete) return
     try {
-      await academicsAPI.deleteGradingPolicy(policyId)
-      alert("Policy deleted successfully!")
+      setDeleting(true)
+      await academicsAPI.deleteGradingPolicy(policyPendingDelete.id)
+      toast({ title: "Policy deleted", description: `${policyPendingDelete.name} has been removed.` })
+      setPolicyPendingDelete(null)
       await fetchPolicies(selectedSession)
-    } catch (error: any) {
-      console.error("[v0] Failed to delete policy:", error)
-      alert(error?.response?.data?.error || "Failed to delete policy")
+    } catch (error) {
+      console.error("Failed to delete grading policy:", error)
+      toast({ title: "Could not delete policy", description: getErrorMessage(error, "Please try again."), variant: "destructive" })
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -263,6 +298,12 @@ export function GradingPolicyManagement() {
           <p className="text-gray-500">Configure how different assessment types are weighted</p>
         </div>
       </div>
+
+      {!canManagePolicies && (
+        <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground" role="status">
+          You have read-only access to grading policies. Contact a school administrator to make changes.
+        </div>
+      )}
 
       {/* Session Selection */}
       <Card>
@@ -286,20 +327,25 @@ export function GradingPolicyManagement() {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" onClick={handleCreateSession}>
-              <Plus className="w-4 h-4 mr-2" />
-              Create Session
-            </Button>
+            {canManagePolicies && (
+              <Button variant="outline" onClick={() => setShowSessionDialog(true)}>
+                <Plus className="w-4 h-4 mr-2" />
+                Create Session
+              </Button>
+            )}
           </div>
-          {sessions.length === 0 && (
-            <p className="text-sm text-red-500 mt-2">
-              No academic sessions found. Please create one first.
-            </p>
-          )}
+          {sessionsLoading ? <DataStateLoading message="Loading academic sessions…" /> : sessionsError ? (
+            <DataStateError message={sessionsError} onRetry={() => void fetchSessions()} />
+          ) : sessions.length === 0 ? (
+            <DataStateEmpty
+              title="No academic sessions"
+              description={canManagePolicies ? "Create an academic session before configuring grading policies." : "There are no academic sessions available to view."}
+            />
+          ) : null}
         </CardContent>
       </Card>
 
-      {selectedSession && (
+      {selectedSession && !sessionsError && (
         <>
           {/* Default Policies */}
           <Card>
@@ -309,21 +355,25 @@ export function GradingPolicyManagement() {
                   <Calculator className="w-5 h-5" />
                   Default Grading Weightage
                 </div>
-                <Button 
-                  onClick={handleSavePolicies} 
-                  disabled={saving}
-                  className={isValidWeightage ? "bg-green-600 hover:bg-green-700" : "bg-red-600 hover:bg-red-700"}
-                >
-                  <Save className="w-4 h-4 mr-2" />
-                  {saving ? "Saving..." : "Save Default Policies"}
-                </Button>
+                {canManagePolicies && (
+                  <Button
+                    onClick={() => setConfirmSaveDefaults(true)}
+                    disabled={saving || policiesLoading || !isValidWeightage}
+                    className={isValidWeightage ? "bg-green-600 hover:bg-green-700" : "bg-red-600 hover:bg-red-700"}
+                  >
+                    <Save className="w-4 h-4 mr-2" />
+                    {saving ? "Saving..." : "Save Default Policies"}
+                  </Button>
+                )}
               </CardTitle>
               <CardDescription>
                 Set default weightage for each assessment type. Total must equal 100%.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              {policiesLoading ? <DataStateLoading message="Loading grading policies…" /> : policiesError ? (
+                <DataStateError message={policiesError} onRetry={() => void fetchPolicies(selectedSession)} />
+              ) : <div className="space-y-4">
                 {DEFAULT_POLICIES.map((policy) => {
                   const existingPolicy = policies.find(p => p.assessment_type === policy.assessment_type)
                   return (
@@ -337,7 +387,8 @@ export function GradingPolicyManagement() {
                         <Input
                           type="number"
                           value={(existingPolicy?.weightage ?? policy.weightage) ?? 0}
-                          onChange={async (e) => {
+                          disabled={!canManagePolicies || policiesLoading}
+                          onChange={(e) => {
                             const newWeightage = parseFloat(e.target.value) || 0
                             // Try to update locally first for UI responsiveness
                             const updatedPolicies = policies.map(p => 
@@ -365,7 +416,7 @@ export function GradingPolicyManagement() {
                         />
                         </div>
                         <span className="text-gray-500">%</span>
-                        {existingPolicy?.is_active ? (
+                        {existingPolicy?.is_active !== false ? (
                           <Badge variant="default" className="bg-green-100 text-green-800">Active</Badge>
                         ) : (
                           <Badge variant="secondary">Inactive</Badge>
@@ -389,7 +440,7 @@ export function GradingPolicyManagement() {
                     )}
                   </div>
                 </div>
-              </div>
+              </div>}
             </CardContent>
           </Card>
 
@@ -398,18 +449,28 @@ export function GradingPolicyManagement() {
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
                 <div>Custom Policies</div>
-                <Button onClick={() => setShowAddDialog(true)}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add Custom Policy
-                </Button>
+                {canManagePolicies && (
+                  <Button onClick={() => setShowAddDialog(true)} disabled={policiesLoading || Boolean(policiesError)}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Custom Policy
+                  </Button>
+                )}
               </CardTitle>
               <CardDescription>
                 Add additional custom assessment types beyond the defaults
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {policies.length === 0 ? (
-                <p className="text-center text-gray-500 py-4">No custom policies yet</p>
+              {policiesLoading ? (
+                <DataStateLoading message="Loading custom policies…" />
+              ) : policiesError ? (
+                <p className="text-sm text-destructive" role="alert">{policiesError}</p>
+              ) : policies.filter((policy) => !DEFAULT_POLICIES.find((item) => item.assessment_type === policy.assessment_type)).length === 0 ? (
+                <DataStateEmpty
+                  title="No custom policies yet"
+                  description={canManagePolicies ? "Add a custom assessment type to this session when needed." : "This session has no additional assessment types."}
+                  action={canManagePolicies ? <Button variant="outline" onClick={() => setShowAddDialog(true)}><Plus className="mr-2 h-4 w-4" />Add Custom Policy</Button> : undefined}
+                />
               ) : (
                 <div className="space-y-2">
                   {policies.filter(p => !DEFAULT_POLICIES.find(d => d.assessment_type === p.assessment_type)).map((policy) => (
@@ -419,12 +480,16 @@ export function GradingPolicyManagement() {
                         <p className="text-sm text-gray-500">{policy.weightage}%</p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Button size="sm" variant="outline" onClick={() => setEditingPolicy(policy)}>
-                          Edit
-                        </Button>
-                        <Button size="sm" variant="destructive" onClick={() => handleDeletePolicy(policy.id)}>
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                        {canManagePolicies && (
+                          <>
+                            <Button size="sm" variant="outline" onClick={() => setEditingPolicy(policy)}>
+                              Edit
+                            </Button>
+                            <Button size="sm" variant="destructive" aria-label={`Delete ${policy.name}`} onClick={() => setPolicyPendingDelete(policy)}>
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -436,7 +501,7 @@ export function GradingPolicyManagement() {
       )}
 
       {/* Add Policy Dialog */}
-      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+      <Dialog open={showAddDialog && canManagePolicies} onOpenChange={setShowAddDialog}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Add Custom Grading Policy</DialogTitle>
@@ -470,7 +535,7 @@ export function GradingPolicyManagement() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowAddDialog(false)}>Cancel</Button>
-            <Button onClick={handleAddPolicy} disabled={saving}>
+            <Button onClick={handleAddPolicy} disabled={saving || !formData.assessment_type.trim() || !formData.name.trim()}>
               {saving ? "Saving..." : "Add Policy"}
             </Button>
           </DialogFooter>
@@ -478,7 +543,7 @@ export function GradingPolicyManagement() {
       </Dialog>
 
       {/* Edit Policy Dialog */}
-      <Dialog open={!!editingPolicy} onOpenChange={() => setEditingPolicy(null)}>
+      <Dialog open={!!editingPolicy && canManagePolicies} onOpenChange={() => setEditingPolicy(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Edit Grading Policy</DialogTitle>
@@ -519,6 +584,68 @@ export function GradingPolicyManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={showSessionDialog && canManagePolicies} onOpenChange={setShowSessionDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create Academic Session</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="grading-session-name">Session name</Label>
+            <Input
+              id="grading-session-name"
+              value={sessionName}
+              onChange={(event) => setSessionName(event.target.value)}
+              placeholder="e.g. First Term 2026"
+              autoFocus
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowSessionDialog(false)} disabled={saving}>Cancel</Button>
+            <Button onClick={() => void handleCreateSession()} disabled={saving || !sessionName.trim()}>
+              {saving ? "Creating…" : "Create Session"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={confirmSaveDefaults} onOpenChange={(open) => !saving && setConfirmSaveDefaults(open)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Save default grading policies?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will apply the default assessment weightages to the selected academic session.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={saving}>Cancel</AlertDialogCancel>
+            <AlertDialogAction disabled={saving} onClick={(event) => { event.preventDefault(); void handleSavePolicies() }}>
+              {saving ? "Saving…" : "Save Policies"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={Boolean(policyPendingDelete)} onOpenChange={(open) => !open && !deleting && setPolicyPendingDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete grading policy?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {policyPendingDelete ? `“${policyPendingDelete.name}” will be permanently removed from this session.` : "This policy will be permanently removed."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={(event) => { event.preventDefault(); void handleDeletePolicy() }}
+            >
+              {deleting ? "Deleting…" : "Delete Policy"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

@@ -228,16 +228,16 @@ function ClassesPageContent() {
   }
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 rounded-2xl bg-muted/30 p-4 pb-8 md:p-6">
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-black">Classes Management</h1>
-          <p className="text-gray-600 mt-1">Manage all your school classes, assignments, and settings</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Classes</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Manage classes, enrollments, and teaching assignments.</p>
         </div>
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-red-600 text-white hover:bg-red-700 gap-2">
+            <Button className="gap-2 bg-primary text-primary-foreground hover:bg-primary-dark">
               <Plus size={20} />
               Add Class
             </Button>
@@ -262,7 +262,7 @@ function ClassesPageContent() {
                   <select
                     value={formData.level}
                     onChange={(e) => setFormData({ ...formData, level: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
                   >
                     <option value="">Select a level</option>
                     {levels.map((level) => (
@@ -283,7 +283,7 @@ function ClassesPageContent() {
                   />
                 </div>
               </div>
-              <Button type="submit" className="w-full bg-blue-600">
+              <Button type="submit" className="w-full">
                 {editingClass ? "Update Class" : "Create Class"}
               </Button>
             </form>
@@ -293,14 +293,14 @@ function ClassesPageContent() {
 
       {/* Error Message */}
       {error && (
-        <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded">
-          <p className="text-red-800 font-medium">Error</p>
-          <p className="text-red-700 text-sm">{error}</p>
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4">
+          <p className="font-medium text-destructive">Unable to load classes</p>
+          <p className="mt-1 text-sm text-destructive">{error}</p>
         </div>
       )}
 
       {/* Search */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-md">
           <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -333,53 +333,55 @@ function ClassesPageContent() {
       </div>
 
       {/* Classes Table with Teacher Information */}
-      <Card className="border-0 shadow-sm">
-        <CardHeader className="pb-4 border-b">
-          <CardTitle className="text-lg">All Class Schedule</CardTitle>
+      <Card className="overflow-hidden border border-border bg-card shadow-sm">
+        <CardHeader className="border-b border-border pb-4">
+          <CardTitle className="text-lg">Classes and form tutors</CardTitle>
+          <p className="text-sm text-muted-foreground">Review class assignments and manage each class.</p>
         </CardHeader>
         <CardContent className="p-0">
           {loading ? (
-            <div className="p-8 text-center text-gray-500">Loading classes...</div>
+            <div role="status" className="p-10 text-center text-sm text-muted-foreground">Loading classes…</div>
           ) : paginatedClasses.length === 0 ? (
             <div className="p-8 text-center">
-              <BookOpen className="mx-auto h-12 w-12 text-gray-300 mb-3" />
-              <p className="text-gray-600">No classes found</p>
+              <BookOpen className="mx-auto mb-3 h-10 w-10 text-muted-foreground/50" />
+              <p className="font-medium text-foreground">No classes found</p>
+              <p className="mt-1 text-sm text-muted-foreground">Add a class or try a different search.</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50 border-b">
+              <table className="w-full min-w-[980px] text-sm">
+                <thead className="border-b border-border bg-muted/50">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider w-12">
+                    <th className="w-12 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Photo
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Teacher Name
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Gender
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Subject
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Class
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Mobile No
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       E-mail
                     </th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                    <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                       Action
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {paginatedClasses.map((cls, idx) => (
-                    <tr key={cls.id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-3">
+                <tbody className="divide-y divide-border">
+                  {paginatedClasses.map((cls) => (
+                    <tr key={cls.id} className="transition-colors hover:bg-muted/30">
+                      <td className="px-4 py-3.5">
                         <div className="flex items-center justify-center">
                           <ProfileAvatar 
                             src={cls.form_tutor?.profile_picture} 
@@ -388,36 +390,38 @@ function ClassesPageContent() {
                           />
                         </div>
                       </td>
-                      <td className="px-4 py-3 font-medium text-gray-900">
+                      <td className="px-4 py-3.5 font-medium text-foreground">
                         {cls.form_tutor?.name || 'Not Assigned'}
                       </td>
-                      <td className="px-4 py-3 text-gray-600 capitalize">
+                      <td className="px-4 py-3.5 capitalize text-muted-foreground">
                         {cls.form_tutor?.gender || '—'}
                       </td>
-                      <td className="px-4 py-3 text-gray-600">—</td>
-                      <td className="px-4 py-3 text-gray-600">
+                      <td className="px-4 py-3.5 text-muted-foreground">—</td>
+                      <td className="px-4 py-3.5 text-muted-foreground">
                         {cls.name}
                       </td>
-                      <td className="px-4 py-3 text-gray-600 font-medium">
+                      <td className="px-4 py-3.5 font-medium text-muted-foreground">
                         {cls.form_tutor?.phone || '—'}
                       </td>
-                      <td className="px-4 py-3 text-gray-600 text-xs">
-                        <a href={`mailto:${cls.form_tutor?.email}`} className="text-blue-600 hover:underline">
+                      <td className="px-4 py-3.5 text-xs text-muted-foreground">
+                        <a href={`mailto:${cls.form_tutor?.email}`} className="text-primary hover:underline">
                           {cls.form_tutor?.email || '—'}
                         </a>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-1">
+                      <td className="px-4 py-3.5">
+                        <div className="flex items-center justify-end gap-1">
                           <button 
                             onClick={() => handleEdit(cls)}
-                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            aria-label={`Edit ${cls.name}`}
+                            className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                             title="Edit class"
                           >
                             <Edit2 size={16} />
                           </button>
                           <button 
                             onClick={() => handleDelete(cls.id)}
-                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            aria-label={`Delete ${cls.name}`}
+                            className="rounded-lg p-2 text-destructive transition-colors hover:bg-destructive/10"
                             title="Delete class"
                           >
                             <Trash2 size={16} />
@@ -429,7 +433,7 @@ function ClassesPageContent() {
                               setSelectedClassId(cls.id)
                               setSelectedClassName(cls.name)
                             }}
-                            className="ml-1 h-8 border-red-600 bg-red-600 px-2 text-xs text-white hover:bg-red-700"
+                            className="ml-1 h-8 bg-primary px-2 text-xs text-primary-foreground hover:bg-primary-dark"
                           >
                             Manage
                           </Button>
@@ -446,8 +450,8 @@ function ClassesPageContent() {
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex justify-between items-center">
-          <span className="text-sm text-gray-600">
+        <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-3 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <span className="text-sm text-muted-foreground">
             Showing <span className="font-medium">{paginatedClasses.length}</span> of{" "}
             <span className="font-medium">{filteredClasses.length}</span> classes
           </span>
@@ -469,7 +473,7 @@ function ClassesPageContent() {
                   variant={currentPage === page ? "default" : "outline"}
                   size="sm"
                   onClick={() => setCurrentPage(page)}
-                  className={currentPage === page ? "bg-secondary text-white" : ""}
+                  className={currentPage === page ? "bg-primary text-primary-foreground hover:bg-primary-dark" : ""}
                 >
                   {page}
                 </Button>
@@ -503,22 +507,17 @@ interface ManageClassViewProps {
  *  so the sidebar and top bar remain visible. */
 function ManageClassView({ classId, className, onBack }: ManageClassViewProps) {
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 rounded-2xl bg-muted/30 p-4 pb-8 md:p-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-start gap-4 min-w-0">
-          <Button variant="outline" size="icon" onClick={onBack} title="Back to classes" className="shrink-0">
-            <ChevronLeft size={18} />
-          </Button>
-          <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-foreground tracking-tight">Manage Class</h1>
-            <p className="text-sm text-muted-foreground mt-0.5 truncate">
-              Configure subjects, students & teachers for{" "}
-              <span className="font-medium text-secondary">{className}</span>
-            </p>
-          </div>
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-muted-foreground">Class management</p>
+          <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-foreground">{className}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Configure subjects, students, and teachers for this class.
+          </p>
         </div>
-        <Button variant="outline" onClick={onBack} className="gap-2 shrink-0 self-start sm:self-auto">
+        <Button variant="outline" onClick={onBack} className="shrink-0 gap-2 self-start sm:self-auto">
           <ChevronLeft size={15} />
           Back to Classes
         </Button>
@@ -526,7 +525,7 @@ function ManageClassView({ classId, className, onBack }: ManageClassViewProps) {
 
       {/* Single Tabs instance — controls both the tab bar and the panels */}
       <Tabs defaultValue="subjects" className="w-full">
-        <TabsList className="grid grid-cols-2 lg:w-fit lg:grid-cols-4 w-full h-11 p-1 rounded-xl bg-muted/60">
+        <TabsList className="grid h-11 w-full grid-cols-2 rounded-xl border border-border bg-card p-1 lg:w-fit lg:grid-cols-4">
           <TabsTrigger value="subjects" className="gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm rounded-lg">
             <BookOpen size={14} />
             Subjects

@@ -884,13 +884,22 @@ export const usersAPI = {
   globalStats: () => apiClient.get("/users/users/global_stats/"),
   getById: (id: number) => apiClient.get(`/users/users/${id}/`),
   teachers: (
-    params?: { page?: number; page_size?: number },
+    params?: { page?: number; page_size?: number; search?: string },
     options?: { apiCache?: boolean; apiCacheTtl?: number },
   ) =>
     apiClient.get("/users/teachers/", { params, ...options }),
   getTeacherById: (id: number, options?: { apiCache?: boolean; apiCacheTtl?: number }) =>
     apiClient.get(`/users/teachers/${id}/`, options),
-  students: (params?: any, options?: { apiCache?: boolean; apiCacheTtl?: number }) =>
+  students: (
+    params?: {
+      page?: number
+      page_size?: number
+      search?: string
+      class_id?: number | string
+      teacher_id?: number | string
+    },
+    options?: { apiCache?: boolean; apiCacheTtl?: number },
+  ) =>
     apiClient.get("/users/students/", { params, ...options }),
   getStudentById: (id: number, options?: { apiCache?: boolean; apiCacheTtl?: number }) =>
     apiClient.get(`/users/students/${id}/`, options),

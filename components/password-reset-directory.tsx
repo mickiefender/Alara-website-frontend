@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { AlertCircle, ChevronLeft, ChevronRight, KeyRound, Users } from "lucide-react"
+import { AlertCircle, ChevronLeft, ChevronRight, KeyRound, Search, Users } from "lucide-react"
 import { toast } from "sonner"
 import { usersAPI, getErrorMessage } from "@/lib/api"
 import { Button } from "@/components/ui/button"
@@ -77,6 +77,8 @@ export function PasswordResetDirectory({ role }: { role: DirectoryRole }) {
   const [hasNext, setHasNext] = useState(false)
   const [hasPrevious, setHasPrevious] = useState(false)
   const [page, setPage] = useState(1)
+  const [searchTerm, setSearchTerm] = useState("")
+  const [search, setSearch] = useState("")
   const [reloadKey, setReloadKey] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -89,15 +91,29 @@ export function PasswordResetDirectory({ role }: { role: DirectoryRole }) {
   const displayId = role === "student" ? "student_id" : "employee_id"
 
   useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setSearch(searchTerm.trim())
+      setPage(1)
+    }, 300)
+
+    return () => window.clearTimeout(timeout)
+  }, [searchTerm])
+
+  useEffect(() => {
     let active = true
 
     const loadPage = async () => {
       setLoading(true)
       setError(null)
       try {
+        const params = {
+          page,
+          page_size: PAGE_SIZE,
+          ...(search ? { search } : {}),
+        }
         const response = role === "student"
-          ? await usersAPI.students({ page, page_size: PAGE_SIZE }, { apiCache: true })
-          : await usersAPI.teachers({ page, page_size: PAGE_SIZE }, { apiCache: true })
+          ? await usersAPI.students(params, { apiCache: true })
+          : await usersAPI.teachers(params, { apiCache: true })
         const data = response.data as Partial<PaginatedResponse<DirectoryUser>>
 
         if (!Array.isArray(data?.results) || typeof data.count !== "number") {
@@ -129,7 +145,7 @@ export function PasswordResetDirectory({ role }: { role: DirectoryRole }) {
     return () => {
       active = false
     }
-  }, [page, reloadKey, role])
+  }, [page, reloadKey, role, search])
 
   const resetPassword = async () => {
     if (!selectedRecord) return
@@ -158,26 +174,42 @@ export function PasswordResetDirectory({ role }: { role: DirectoryRole }) {
 
   return (
     <div>
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full sm:max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input
+            type="search"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            placeholder={`Search ${title}s by name, email or ID`}
+            aria-label={`Search ${title}s by name, email or ID`}
+            className="pl-9"
+          />
+        </div>
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {loading ? "Searching accounts…" : `${count} ${title}${count === 1 ? "" : "s"}`}
+        </p>
+      </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[680px] text-sm">
           <thead>
-            <tr className="border-b border-border">
-              <th className="px-2 py-2 text-left font-medium text-muted-foreground">Name</th>
-              <th className="px-2 py-2 text-left font-medium text-muted-foreground">Email</th>
-              <th className="px-2 py-2 text-left font-medium text-muted-foreground">
+            <tr className="border-b border-border bg-muted/40">
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">Name</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">Email</th>
+              <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 {role === "student" ? "Student ID" : "Employee ID"}
               </th>
-              <th className="px-2 py-2 text-right font-medium text-muted-foreground">Action</th>
+              <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">Action</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               Array.from({ length: 5 }, (_, index) => (
                 <tr key={`skeleton-${index}`} className="border-b border-border">
-                  <td className="px-2 py-3"><Skeleton className="h-4 w-32" /></td>
-                  <td className="px-2 py-3"><Skeleton className="h-4 w-40" /></td>
-                  <td className="px-2 py-3"><Skeleton className="h-4 w-24" /></td>
-                  <td className="px-2 py-3"><Skeleton className="ml-auto h-8 w-28" /></td>
+                  <td className="px-4 py-3.5"><Skeleton className="h-4 w-32" /></td>
+                  <td className="px-4 py-3.5"><Skeleton className="h-4 w-40" /></td>
+                  <td className="px-4 py-3.5"><Skeleton className="h-4 w-24" /></td>
+                  <td className="px-4 py-3.5"><Skeleton className="ml-auto h-8 w-28" /></td>
                 </tr>
               ))
             ) : error ? (
@@ -197,18 +229,20 @@ export function PasswordResetDirectory({ role }: { role: DirectoryRole }) {
                 <td colSpan={4} className="px-4 py-10">
                   <div className="flex flex-col items-center gap-2 text-center text-muted-foreground">
                     <Users className="h-8 w-8 opacity-50" />
-                    <p className="font-medium">No {role}s found</p>
-                    <p className="text-sm">There are no {role} accounts available to reset.</p>
+                    <p className="font-medium">{search ? `No matching ${title}s found` : `No ${role}s found`}</p>
+                    <p className="text-sm">
+                      {search ? "Try a different name, email or ID." : `There are no ${role} accounts available to reset.`}
+                    </p>
                   </div>
                 </td>
               </tr>
             ) : (
               records.map((record) => (
-                <tr key={record.id} className="border-b border-border last:border-0">
-                  <td className="px-2 py-3 font-medium text-foreground">{getDisplayName(record)}</td>
-                  <td className="px-2 py-3 text-muted-foreground">{getEmail(record)}</td>
-                  <td className="px-2 py-3 text-muted-foreground">{record[displayId] || "—"}</td>
-                  <td className="px-2 py-3 text-right">
+                <tr key={record.id} className="border-b border-border last:border-0 transition-colors hover:bg-muted/30">
+                  <td className="px-4 py-3.5 font-medium text-foreground">{getDisplayName(record)}</td>
+                  <td className="px-4 py-3.5 text-muted-foreground">{getEmail(record)}</td>
+                  <td className="px-4 py-3.5 text-muted-foreground">{record[displayId] || "—"}</td>
+                  <td className="px-4 py-3.5 text-right">
                     <Button
                       variant="outline"
                       size="sm"

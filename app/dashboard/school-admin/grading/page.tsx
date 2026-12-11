@@ -205,16 +205,13 @@ export default function GradingPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 rounded-2xl bg-muted/30 p-4 md:p-6">
       {/* ── Header ─────────────────────────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl border border-border/70 bg-card p-6 md:p-8 shadow-sm">
-        <div className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 right-40 h-56 w-56 rounded-full bg-secondary/5 blur-3xl" />
-        <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-secondary">Academic Records</p>
-              <h1 className="mt-1 text-xl md:text-2xl font-bold text-gray-900">Student Grades Overview</h1>
+             
+              <h3 className="mt-1 text-xl font-bold tracking-tight text-foreground md:text-2xl">Academic Records</h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 View overall student performance and drill down into details
               </p>
@@ -316,11 +313,10 @@ export default function GradingPage() {
               </form>
             </DialogContent>
           </Dialog>
-        </div>
       </div>
 
       {/* ── Filters ────────────────────────────────────────── */}
-      <div className="glass-card p-4 flex flex-col md:flex-row gap-4 items-end">
+      <div className="flex flex-col items-stretch gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm md:flex-row md:items-end">
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" size={18} />
           <Input
@@ -347,7 +343,7 @@ export default function GradingPage() {
           </Select>
         </div>
         {studentsSummary.length > 0 && (
-          <div className="hidden md:flex items-center gap-2 px-3 py-2 rounded-lg bg-muted text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 self-start rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground md:self-auto">
             <Users size={16} />
             {studentsSummary.length} student{studentsSummary.length === 1 ? "" : "s"}
           </div>
@@ -357,15 +353,25 @@ export default function GradingPage() {
       {/* ── Tabs ───────────────────────────────────────────── */}
       <Tabs defaultValue="overview" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="overview">Student Overview</TabsTrigger>
-          <TabsTrigger value="policy">Grading Policy</TabsTrigger>
+          <TabsTrigger
+            value="overview"
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm"
+          >
+            Student Overview
+          </TabsTrigger>
+          <TabsTrigger
+            value="policy"
+            className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-sm"
+          >
+            Grading Policy
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-4">
-          <div className="glass-card overflow-hidden">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
             <div className="flex items-center justify-between px-6 pt-5 pb-3">
               <div>
-                <h2 className="text-base font-semibold text-gray-900">Student Performance</h2>
+                <h2 className="text-base font-semibold text-foreground">Student Performance</h2>
                 <p className="text-sm text-muted-foreground">
                   Ranked by average score for the selected session
                 </p>
@@ -375,11 +381,11 @@ export default function GradingPage() {
               <table className="w-full">
                 <thead className="bg-muted/60">
                   <tr>
-                    <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Student</th>
-                    <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Subjects</th>
-                    <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Avg Score</th>
-                    <th className="px-6 py-3.5 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">Overall Grade</th>
-                    <th className="px-6 py-3.5 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">Actions</th>
+                    <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Student</th>
+                    <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Subjects</th>
+                    <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Avg Score</th>
+                    <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Overall Grade</th>
+                    <th className="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-muted-foreground">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/70">
@@ -393,7 +399,7 @@ export default function GradingPage() {
                             alt={summary.studentName}
                             size="md"
                           />
-                          <span className="font-medium text-gray-900">{summary.studentName}</span>
+                          <span className="font-medium text-foreground">{summary.studentName}</span>
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-muted-foreground">
@@ -401,7 +407,7 @@ export default function GradingPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
-                          <span className="text-xl font-bold text-gray-900">{summary.avgPercentage.toFixed(1)}%</span>
+                          <span className="text-xl font-bold text-foreground">{summary.avgPercentage.toFixed(1)}%</span>
                           <div className="h-1.5 w-20 overflow-hidden rounded-full bg-muted">
                             <div
                               className="h-full rounded-full bg-primary"

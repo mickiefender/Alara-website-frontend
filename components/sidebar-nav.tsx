@@ -141,14 +141,6 @@ const navSections: Record<string, NavSection[]> = {
       ],
     },
     {
-      label: "Operations",
-      icon: Wrench,
-      items: [
-        { label: "Transport", href: "/dashboard/school-admin/transport", icon: Bus },
-        { label: "Hostel", href: "/dashboard/school-admin/hostel", icon: Home },
-      ],
-    },
-    {
       label: "Communication",
       icon: MessageCircle,
       items: [
