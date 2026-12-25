@@ -34,7 +34,13 @@ import {
 
 export const NAV_GROUPS: Array<{
   label: string
-  items: Array<{ href: string; label: string; icon: React.ComponentType<{ className?: string }>; permission?: string }>
+  items: Array<{
+    href: string
+    label: string
+    icon: React.ComponentType<{ className?: string }>
+    permission?: string
+    superAdminOnly?: boolean
+  }>
 }> = [
   {
     label: "Platform",
@@ -64,6 +70,7 @@ export const NAV_GROUPS: Array<{
       { href: "/dashboard/super-admin/notifications", label: "Notifications", icon: Bell, permission: "platform.notifications" },
       { href: "/dashboard/super-admin/sms", label: "SMS Messaging", icon: MessageSquare, permission: "platform.notifications" },
       { href: "/dashboard/super-admin/support", label: "Alara Help", icon: LifeBuoy, permission: "platform.support" },
+      { href: "/dashboard/super-admin/tutorials", label: "Tutorial Management", icon: BookOpen, superAdminOnly: true },
       { href: "/dashboard/super-admin/contact-inquiries", label: "Contact Inquiries", icon: Inbox, permission: "content.contact" },
       { href: "/dashboard/super-admin/faqs", label: "Homepage FAQs", icon: HelpCircle, permission: "content.manage" },
       { href: "/dashboard/super-admin/blog", label: "Blog Posts", icon: BookOpen, permission: "content.manage" },
@@ -88,10 +95,11 @@ export const NAV_GROUPS: Array<{
 export function PlatformSidebar() {
   const pathname = usePathname()
   const { user } = useAuthContext()
-  const canSee = (permission?: string) =>
-    user?.role === "super_admin" || !permission || hasPlatformPermission(user?.platform_permissions, permission)
+  const canSee = (permission?: string, superAdminOnly = false) =>
+    user?.role === "super_admin" ||
+    (!superAdminOnly && (!permission || hasPlatformPermission(user?.platform_permissions, permission)))
   const visibleGroups = NAV_GROUPS
-    .map((group) => ({ ...group, items: group.items.filter((item) => canSee(item.permission)) }))
+    .map((group) => ({ ...group, items: group.items.filter((item) => canSee(item.permission, item.superAdminOnly)) }))
     .filter((group) => group.items.length > 0)
 
   return (

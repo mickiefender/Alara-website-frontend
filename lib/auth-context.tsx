@@ -52,8 +52,10 @@ interface School {
 
 interface AuthContextType {
   user: User | null
+  portalWelcomeUser: User | null
   school: School | null
   refreshSchool: () => Promise<School | null>
+  dismissPortalWelcome: () => void
   loading: boolean
   isAuthenticated: boolean
   login: (credential: string, password: string, loginType?: "email" | "student_id") => Promise<void>
@@ -65,6 +67,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
+  const [portalWelcomeUser, setPortalWelcomeUser] = useState<User | null>(null)
   const [school, setSchool] = useState<School | null>(null)
   const [loading, setLoading] = useState(true)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
@@ -201,6 +204,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem("authToken", access)
       localStorage.setItem("refreshToken", refresh)
       sessionStorage.setItem("user", JSON.stringify(fullUserData))
+      sessionStorage.removeItem("portalWelcomeShownForUser")
+      sessionStorage.removeItem("portalWelcomePending")
+      const welcomeRoles: User["role"][] = [
+        "school_admin",
+        "academic_admin",
+        "exam_officer",
+        "finance_officer",
+        "ct_admin_support",
+      ]
+      setPortalWelcomeUser(welcomeRoles.includes(fullUserData.role) ? fullUserData : null)
       setUser(fullUserData)
 
       let resolvedSchool = null
@@ -224,6 +237,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = () => {
     authAPI.logout()
+    sessionStorage.removeItem("portalWelcomeShownForUser")
+    sessionStorage.removeItem("portalWelcomePending")
+    setPortalWelcomeUser(null)
     setUser(null)
     setSchool(null)
 
@@ -261,7 +277,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  return <AuthContext.Provider value={{ user, school, refreshSchool, loading, isAuthenticated, login, logout, register }}>{children}</AuthContext.Provider>
+  const dismissPortalWelcome = useCallback(() => setPortalWelcomeUser(null), [])
+
+  return <AuthContext.Provider value={{ user, portalWelcomeUser, school, refreshSchool, dismissPortalWelcome, loading, isAuthenticated, login, logout, register }}>{children}</AuthContext.Provider>
 }
 
 export function useAuthContext() {
@@ -270,8 +288,10 @@ export function useAuthContext() {
     if (process.env.NODE_ENV === 'development') { console.warn("useAuthContext called outside AuthProvider - using safe defaults during hydration") }
     return {
       user: null,
+      portalWelcomeUser: null,
       school: null,
       refreshSchool: async () => null,
+      dismissPortalWelcome: () => {},
       loading: true,
       isAuthenticated: false,
       login: async () => {},

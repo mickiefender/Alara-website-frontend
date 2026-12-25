@@ -99,9 +99,11 @@ const navSections: Record<string, NavSection[]> = {
         { label: "Password Reset", href: "/dashboard/school-admin/password-reset", icon: KeyRound },
         { label: "Students", href: "/dashboard/school-admin/students", icon: Users },
         { label: "Teachers", href: "/dashboard/school-admin/teachers", icon: User },
+        { label: "Parents", href: "/dashboard/school-admin/parents", icon: Users },
         { label: "Student Assignment", href: "/dashboard/school-admin/student-assignment", icon: ClipboardCheck },
         { label: "Teacher Assignment", href: "/dashboard/school-admin/teacher-assignment", icon: FilePen },
         { label: "School Profile", href: "/dashboard/school-admin/settings", icon: Settings },
+        { label: "Tutorial Centre", href: "/dashboard/school-admin/learning-centre", icon: BookOpen },
       ],
     },
     {

@@ -1122,6 +1122,47 @@ export const superAdminAPI = {
   analytics: () => apiClient.get("/schools/schools/super_admin_analytics/"),
 }
 
+export const learningAPI = {
+  managementTutorials: (params?: Record<string, unknown>) =>
+    apiClient.get("/learning/manage/tutorials/", { params }),
+  createTutorial: (data: FormData, onUploadProgress?: (event: any) => void) =>
+    apiClient.post("/learning/manage/tutorials/", data, {
+      headers: { "Content-Type": "multipart/form-data" },
+      onUploadProgress,
+    }),
+  updateTutorial: (id: number, data: FormData, onUploadProgress?: (event: any) => void) =>
+    apiClient.patch(`/learning/manage/tutorials/${id}/`, data, {
+      headers: { "Content-Type": "multipart/form-data" },
+      onUploadProgress,
+    }),
+  deleteTutorial: (id: number) =>
+    apiClient.delete(`/learning/manage/tutorials/${id}/`),
+  publishTutorial: (id: number) =>
+    apiClient.post(`/learning/manage/tutorials/${id}/publish/`),
+  unpublishTutorial: (id: number) =>
+    apiClient.post(`/learning/manage/tutorials/${id}/unpublish/`),
+  reorderTutorials: (orders: Array<{ id: number; display_order: number }>) =>
+    apiClient.post("/learning/manage/tutorials/reorder/", { orders }),
+  categories: () => apiClient.get("/learning/manage/categories/"),
+  createCategory: (data: { name: string; description?: string }) =>
+    apiClient.post("/learning/manage/categories/", data),
+  updateCategory: (id: number, data: { name: string; description?: string }) =>
+    apiClient.patch(`/learning/manage/categories/${id}/`, data),
+  deleteCategory: (id: number) =>
+    apiClient.delete(`/learning/manage/categories/${id}/`),
+  publishedTutorials: (params?: Record<string, unknown>) =>
+    apiClient.get("/learning/published/", { params }),
+  publishedTutorial: (id: number) =>
+    apiClient.get(`/learning/published/${id}/`),
+  recordView: (id: number) =>
+    apiClient.post(`/learning/published/${id}/record_view/`),
+  saveProgress: (id: number, progress_seconds: number, completed = false) =>
+    apiClient.post(`/learning/published/${id}/progress/`, {
+      progress_seconds,
+      completed,
+    }),
+}
+
 export const platformAPI = {
   platformStaff: () => apiClient.get("/platform/staff/"),
   createPlatformStaff: (data: Record<string, unknown>) => apiClient.post("/platform/staff/", data),
@@ -1331,6 +1372,7 @@ export default {
   assignmentAPI,
   billingAPI,
   superAdminAPI,
+  learningAPI,
   platformAPI,
   feedSupervisorAPI,
 }
