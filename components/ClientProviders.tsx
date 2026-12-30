@@ -4,6 +4,7 @@ import type React from "react"
 import { ThemeProvider } from "@/components/theme-provider"
 import { SchoolThemeProvider } from "@/components/school-theme-provider"
 import { AuthProvider } from "@/lib/auth-context"
+import { AppUpdateChecker } from "@/components/app-update-checker"
 
 interface ClientProvidersProps {
   children: React.ReactNode
@@ -21,7 +22,10 @@ export function ClientProviders({ children }: ClientProvidersProps) {
       storageKey="school-management-theme"
     >
       <AuthProvider>
-        <SchoolThemeProvider>{children}</SchoolThemeProvider>
+        <SchoolThemeProvider>
+          {children}
+          <AppUpdateChecker />
+        </SchoolThemeProvider>
       </AuthProvider>
     </ThemeProvider>
   )

@@ -1164,6 +1164,23 @@ export const learningAPI = {
 }
 
 export const platformAPI = {
+  appVersionConfigurations: () => apiClient.get("/platform/app-version-configurations/"),
+  createAppVersionConfiguration: (data: Record<string, unknown>) =>
+    apiClient.post("/platform/app-version-configurations/", data),
+  updateAppVersionConfiguration: (id: number, data: Record<string, unknown>) =>
+    apiClient.patch(`/platform/app-version-configurations/${id}/`, data),
+  appUpdateAnnouncements: () => apiClient.get("/platform/app-update-announcements/"),
+  createAppUpdateAnnouncement: (data: Record<string, unknown>) =>
+    apiClient.post("/platform/app-update-announcements/", data),
+  updateAppUpdateAnnouncement: (id: number, data: Record<string, unknown>) =>
+    apiClient.patch(`/platform/app-update-announcements/${id}/`, data),
+  deleteAppUpdateAnnouncement: (id: number) =>
+    apiClient.delete(`/platform/app-update-announcements/${id}/`),
+  appVersionCheck: (platform: "android" | "ios", version: string, build: number) =>
+    apiClient.get("/app/version-check/", {
+      params: { platform, version, build },
+      apiCache: false,
+    } as any),
   platformStaff: () => apiClient.get("/platform/staff/"),
   createPlatformStaff: (data: Record<string, unknown>) => apiClient.post("/platform/staff/", data),
   deletePlatformStaff: (id: number) => apiClient.delete(`/platform/staff/${id}/`),

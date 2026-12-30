@@ -30,6 +30,7 @@ import {
   Wallet,
   MessageSquare,
   ClipboardCheck,
+  Smartphone,
 } from "lucide-react"
 
 export const NAV_GROUPS: Array<{
@@ -84,6 +85,7 @@ export const NAV_GROUPS: Array<{
       { href: "/dashboard/super-admin/settings", label: "System Settings", icon: Settings, permission: "platform.settings" },
       { href: "/dashboard/super-admin/trusted-schools", label: "Trusted Schools", icon: ImagePlus, permission: "content.manage" },
       { href: "/dashboard/super-admin/feature-flags", label: "Feature Flags", icon: Flag, permission: "platform.flags" },
+      { href: "/dashboard/super-admin/app-updates", label: "App Update Management", icon: Smartphone, permission: "platform.settings" },
       { href: "/dashboard/super-admin/storage", label: "Storage Management", icon: Database, permission: "platform.storage" },
       { href: "/dashboard/super-admin/security", label: "Security Center", icon: Lock, permission: "platform.security" },
       { href: "/dashboard/super-admin/monitoring", label: "Monitoring", icon: Activity, permission: "platform.monitoring" },
